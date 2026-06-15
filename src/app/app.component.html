@@ -1,0 +1,133 @@
+<div class="proctor-shell">
+
+  <!-- ── Header ──────────────────────────────────────────────────────── -->
+  <header class="proctor-header">
+    <div class="brand">
+      <span class="brand-icon">🛡</span>
+      <h1>DigiAssess Live Proctoring</h1>
+    </div>
+    <div class="status-pill" [attr.data-status]="status">{{ status }}</div>
+  </header>
+
+  <!-- ── Main layout ──────────────────────────────────────────────────── -->
+  <div class="proctor-body">
+
+    <!-- ── Left: Camera feed ────────────────────────────────────────── -->
+    <section class="camera-panel">
+      <div class="camera-frame">
+        <video #cameraFeed autoplay muted playsinline [class.active]="status === 'running'"></video>
+
+        <div class="camera-placeholder" *ngIf="status !== 'running'">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M15.75 10.5l4.72-4.72a.75.75 0 011.28.53v11.38a.75.75 0 01-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 002.25-2.25v-9A2.25 2.25 0 0013.5 5.25h-9A2.25 2.25 0 002.25 7.5v9a2.25 2.25 0 002.25 2.25z" />
+          </svg>
+          <p>Camera feed will appear here</p>
+        </div>
+
+        <!-- Tier badge overlay -->
+        <div class="tier-badge" *ngIf="tier && status === 'running'">
+          {{ tier.tier }} &middot; {{ tier.frameGrabSize }}px &middot; {{ (1000 / tier.faceIntervalMs).toFixed(0) }} fps
+        </div>
+      </div>
+
+      <!-- Loading indicator -->
+      <div class="loading-bar" *ngIf="status === 'starting'">
+        <div class="loading-bar-fill"></div>
+        <span>Loading AI model&hellip;</span>
+      </div>
+    </section>
+
+    <!-- ── Right: Controls + Log ─────────────────────────────────────── -->
+    <section class="control-panel">
+
+      <!-- Buttons -->
+      <div class="button-row">
+        <button
+          class="btn btn-start"
+          (click)="start()"
+          [disabled]="status !== 'idle'">
+          <span class="btn-icon">&#9654;</span>
+          Start Proctoring
+        </button>
+
+        <button
+          class="btn btn-stop"
+          (click)="stop()"
+          [disabled]="status === 'idle' || status === 'starting'">
+          <span class="btn-icon">&#9632;</span>
+          Stop
+        </button>
+      </div>
+
+      <!-- Error message -->
+      <div class="error-box" *ngIf="startError">
+        <strong>Error:</strong> {{ startError }}
+      </div>
+
+      <!-- Stats strip -->
+      <div class="stats-strip" *ngIf="tier">
+        <div class="stat-item">
+          <span class="stat-label">Tier</span>
+          <span class="stat-value" [attr.data-tier]="tier.tier">{{ tier.tier }}</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Face interval</span>
+          <span class="stat-value">{{ tier.faceIntervalMs }} ms</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Identity</span>
+          <span class="stat-value" [attr.data-id-status]="identityStatus">
+            {{ identityStatus === 'captured' ? 'verified' : identityStatus === 'pending' ? 'capturing…' : 'off' }}
+          </span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Violations</span>
+          <span class="stat-value accent">{{ violations.length }}</span>
+        </div>
+      </div>
+
+      <!-- Violation log -->
+      <div class="violation-panel">
+        <div class="panel-header">
+          <h2>Violation Log</h2>
+          <span class="badge" *ngIf="violations.length">{{ violations.length }}</span>
+        </div>
+
+        <div class="log-list">
+          <div
+            *ngFor="let v of violations; trackBy: trackByTime"
+            class="log-row"
+            [attr.data-severity]="v.severity">
+            <span class="log-time">{{ v.timestamp | date:'HH:mm:ss' }}</span>
+            <span class="log-kind">{{ v.kind }}</span>
+            <span class="log-detail">{{ v.detail }}</span>
+          </div>
+
+          <div class="log-empty" *ngIf="violations.length === 0">
+            <p>No violations detected</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Detection rules reference -->
+      <div class="rules-panel">
+        <h3>Active Detection Rules</h3>
+        <ul>
+          <li><span class="dot critical"></span> Test taker missing — no face detected</li>
+          <li><span class="dot critical"></span> Multiple people in frame</li>
+          <li><span class="dot critical"></span> Identity mismatch — face doesn't match registered candidate (MobileFaceNet)</li>
+          <li><span class="dot warning"></span> Off-screen gaze — iris landmark tracking, sustained</li>
+          <li><span class="dot warning"></span> Speaking — sustained mouth movement (MAR)</li>
+          <li><span class="dot warning"></span> Unnatural hand gesture — raised or near face</li>
+          <li><span class="dot critical"></span> Suspicious object — phone, book, laptop (YOLOv8-nano)</li>
+          <li><span class="dot critical"></span> Tab switch / window blur</li>
+          <li><span class="dot warning"></span> Camera covered or dark environment</li>
+          <li><span class="dot critical"></span> Screen share ended</li>
+          <li><span class="dot critical"></span> Camera stream lost</li>
+        </ul>
+      </div>
+
+    </section>
+  </div>
+</div>
